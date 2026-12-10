@@ -1,0 +1,13 @@
+@value time: 300ms;
+@value delayTime: 100ms;
+@value v: --duration;
+
+.varName {
+	--duration: time;
+	animation: fade calc(var(v) * 2 + time) ease-out both;
+}
+
+.varFallback {
+	--duration: time;
+	animation: fade calc(var(v, calc(delayTime * 3)) * 2 + time) ease-out both;
+}

@@ -1,5 +1,6 @@
 import "./style.module.css";
 import "./without-values.module.css";
+import "./var-value.module.css";
 
 const fs = __non_webpack_require__("fs");
 const path = __non_webpack_require__("path");
@@ -70,4 +71,27 @@ it("should leave animation calc expressions unchanged without @value definitions
 	const animation = declarationValue("withoutValues", "animation");
 	expect(animation).toMatch(/calc\(1s\s*\*\s*2\)/);
 	expect(animation).toMatch(/calc\(2s\s*\*\s*3\)/);
+});
+
+it("should scope var() names once and substitute calculation operands and fallbacks", () => {
+	const varRule = /\.[^\s{}]*_css-varName\s*\{([^}]*)\}/.exec(css);
+	expect(varRule).not.toBeNull();
+	const scopedDurationMatch = /(--[^:\s]+):\s*300\s*ms/.exec(varRule[1]);
+	expect(scopedDurationMatch).not.toBeNull();
+	const scopedDuration = scopedDurationMatch[1];
+	expect(scopedDuration).toMatch(/--.*duration$/);
+
+	const varName = declarationValue("varName", "animation");
+	expect(varName).toContain(`var(${scopedDuration})`);
+	expect(varName).toMatch(/calc\(var\(--[^)]+\) \* 2 \+ 300\s*ms\)/);
+	expect(varName).not.toContain("var(v)");
+	expect(varName).not.toMatch(/\btime\b/);
+
+	expect(declarationValue("varFallback", scopedDuration)).toMatch(/300\s*ms/);
+	const varFallback = declarationValue("varFallback", "animation");
+	expect(varFallback).toContain(`var(${scopedDuration},`);
+	expect(varFallback).toMatch(/calc\(100\s*ms\s*\*\s*3\)/);
+	expect(varFallback).toMatch(/\+ 300\s*ms\)/);
+	expect(varFallback).not.toContain("var(v");
+	expect(varFallback).not.toMatch(/\b(?:time|delayTime)\b/);
 });
